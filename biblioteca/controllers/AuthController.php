@@ -2,107 +2,172 @@
 session_start();
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../models/usuario.php';
 
-class AuthController {
+$database = new Database();
+$db = $database->conectar();
 
-    public function login() {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: ../views/usuarios/login.php");
-            exit;
-        }
+/* ============================================================
+   CERRAR SESIÓN
+============================================================ */
+if (isset($_GET['accion']) && $_GET['accion'] === 'logout') {
+    session_destroy();
+    header("Location: ../views/usuarios/login.php");
+    exit;
+}
 
-        $documento = trim($_POST['documento'] ?? '');
-        $password  = trim($_POST['password']  ?? '');
+/* ============================================================
+   VALIDAR LOGIN
+============================================================ */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-       
-        if (empty($documento) || empty($password)) {
-            $_SESSION['alert'] = [
-                'icon'  => 'warning',
-                'title' => 'Campos incompletos',
-                'text'  => 'Debe ingresar documento y contraseña'
-            ];
-            header("Location: ../views/usuarios/login.php");
-            exit;
-        }
+    $documento = trim($_POST['documento'] ?? '');
+    $password  = trim($_POST['password'] ?? '');
 
-        $database = new Database();
-        $db       = $database->conectar();
+    if (empty($documento) || empty($password)) {
+        $_SESSION['alert'] = [
+            'icon'  => 'warning',
+            'title' => 'Campos incompletos',
+            'text'  => 'Ingrese documento y contraseña'
+        ];
 
-        $usuarioModel = new Usuario($db);
-        $usuario      = $usuarioModel->obtenerPorDocumento($documento);
+        header("Location: ../views/usuarios/login.php");
+        exit;
+    }
 
-        
+    try {
+
+        /*
+            No usamos JOIN con rol porque en tu base de datos
+            el error decía que no existía r.nombre.
+            Entonces trabajamos directamente con id_rol.
+        */
+        $sql = "SELECT 
+                    id_usuario,
+                    nombre,
+                    documento,
+                    telefono,
+                    email,
+                    contraseña,
+                    id_rol
+                FROM usuario
+                WHERE documento = ?
+                LIMIT 1";
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$documento]);
+
+        $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+
         if (!$usuario) {
             $_SESSION['alert'] = [
                 'icon'  => 'error',
                 'title' => 'Usuario no encontrado',
-                'text'  => 'El documento no está registrado'
+                'text'  => 'El documento ingresado no está registrado'
             ];
+
             header("Location: ../views/usuarios/login.php");
             exit;
         }
 
-        
-        $passwordValida = password_verify($password, $usuario['contraseña'])
-                       || $password === $usuario['contraseña'];
+        /* ============================================================
+           VALIDAR CONTRASEÑA
+           Sirve para:
+           1. Contraseñas nuevas con password_hash()
+           2. Contraseñas viejas guardadas como texto normal
+        ============================================================ */
+        $claveGuardada = $usuario['contraseña'];
+        $passwordCorrecta = false;
 
-        if (!$passwordValida) {
+        // Caso 1: contraseña encriptada
+        if (password_verify($password, $claveGuardada)) {
+            $passwordCorrecta = true;
+        }
+
+        // Caso 2: contraseña guardada como texto normal
+        if ($password === $claveGuardada) {
+            $passwordCorrecta = true;
+
+            // Convertir automáticamente a contraseña segura
+            $nuevoHash = password_hash($password, PASSWORD_DEFAULT);
+
+            $sqlUpdate = "UPDATE usuario 
+                          SET contraseña = ? 
+                          WHERE id_usuario = ?";
+
+            $stmtUpdate = $db->prepare($sqlUpdate);
+            $stmtUpdate->execute([
+                $nuevoHash,
+                $usuario['id_usuario']
+            ]);
+        }
+
+        if (!$passwordCorrecta) {
             $_SESSION['alert'] = [
                 'icon'  => 'error',
                 'title' => 'Contraseña incorrecta',
-                'text'  => 'Verifique sus credenciales'
+                'text'  => 'Verifique su contraseña e intente nuevamente'
             ];
+
             header("Location: ../views/usuarios/login.php");
             exit;
         }
 
-        
-        session_regenerate_id(true);
+        /* ============================================================
+           DEFINIR ROL SEGÚN id_rol
+           id_rol = 1 -> bibliotecario
+           id_rol = 2 -> usuario / beneficiario
+        ============================================================ */
+        if ($usuario['id_rol'] == 1) {
+            $rol = 'bibliotecario';
+        } elseif ($usuario['id_rol'] == 2) {
+            $rol = 'usuario';
+        } else {
+            $_SESSION['alert'] = [
+                'icon'  => 'error',
+                'title' => 'Rol no válido',
+                'text'  => 'El usuario no tiene un rol permitido'
+            ];
 
-        $_SESSION['usuario'] = [
-    'id_usuario' => $usuario['id_usuario'],
-    'nombre'     => $usuario['nombre'],
-    'email'      => $usuario['email'],
-    'id_rol'     => $usuario['id_rol'],
-    'rol'        => strtolower($usuario['rol']) 
-];
-        
-        switch ($usuario['id_rol']) {
-            case 1:
-                header("Location: ../views/dashboard/bibliotecario.php");
-                exit;
-
-            case 2:
-                header("Location: ../views/dashboard/beneficiario.php");
-                exit;
-
-            default:
-                $_SESSION['alert'] = [
-                    'icon'  => 'error',
-                    'title' => 'Rol no válido',
-                    'text'  => 'No se pudo determinar el acceso del usuario'
-                ];
-                header("Location: ../views/usuarios/login.php");
-                exit;
+            header("Location: ../views/usuarios/login.php");
+            exit;
         }
-    }
 
-   
-    public function logout() {
-        session_unset();
-        session_destroy();
+        /* ============================================================
+           GUARDAR SESIÓN
+        ============================================================ */
+        $_SESSION['usuario'] = [
+            'id_usuario' => $usuario['id_usuario'],
+            'nombre'     => $usuario['nombre'],
+            'documento'  => $usuario['documento'],
+            'telefono'   => $usuario['telefono'],
+            'email'      => $usuario['email'],
+            'id_rol'     => $usuario['id_rol'],
+            'rol'        => $rol
+        ];
+
+        if ($rol === 'bibliotecario') {
+            header("Location: ../views/dashboard/inicio.php");
+            exit;
+        }
+
+        if ($rol === 'usuario') {
+            header("Location: ../views/dashboard/inicio_usuario.php");
+            exit;
+        }
+
+    } catch (PDOException $e) {
+        $_SESSION['alert'] = [
+            'icon'  => 'error',
+            'title' => 'Error del sistema',
+            'text'  => 'No se pudo iniciar sesión: ' . $e->getMessage()
+        ];
+
         header("Location: ../views/usuarios/login.php");
         exit;
     }
-}
 
-$controller = new AuthController();
-$accion     = $_GET['accion'] ?? 'login';
-
-if ($accion === 'logout') {
-    $controller->logout();
 } else {
-    $controller->login();
+    header("Location: ../views/usuarios/login.php");
+    exit;
 }
 ?>
