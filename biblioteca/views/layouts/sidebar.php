@@ -39,6 +39,7 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
     font-weight: 900;
     color: #f5e6d0;
     line-height: 1.2;
+    margin: 0;
   }
 
   .sidebar nav {
@@ -74,27 +75,6 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
     border-left: 3px solid #c4a882;
   }
 
-  .sidebar-footer {
-    border-top: 1px solid rgba(255,255,255,.1);
-    padding: .5rem 0 1rem;
-  }
-
-  .sidebar-footer a {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    padding: .65rem 1.2rem;
-    color: #e07070;
-    text-decoration: none;
-    font-size: .85rem;
-    transition: background .2s;
-  }
-
-  .sidebar-footer a:hover {
-    background: rgba(255,255,255,.06);
-    color: #ff9999;
-  }
-
   .main-header {
     height: 64px;
     background: #6C4523;
@@ -110,6 +90,7 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
     font-family: 'Playfair Display', serif;
     font-size: 1.3rem;
     font-weight: 700;
+    margin: 0;
   }
 
   .main-header .user-info {
@@ -157,7 +138,6 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
   @media print {
     .sidebar,
     .main-header,
-    .sidebar-footer,
     .print-hidden,
     .print\:hidden {
       display: none !important;
@@ -220,6 +200,7 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
   </div>
 
   <nav>
+
     <?php if ($esBibliotecario): ?>
 
       <a href="inicio.php" class="<?= $current_page == 'inicio.php' ? 'active' : '' ?>">
@@ -251,10 +232,11 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
       </a>
 
       <a href="../../controllers/AuthController.php?accion=logout">
-      <i class="fas fa-power-off"></i> Cerrar Sesión
+        <i class="fas fa-power-off"></i> Cerrar Sesión
       </a>
 
     <?php endif; ?>
+
 
     <?php if ($esUsuario): ?>
 
@@ -278,14 +260,17 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
         <i class="fas fa-chart-line"></i> Mis Reportes
       </a>
 
+      <a href="chatbot.php" class="<?= $current_page == 'chatbot.php' ? 'active' : '' ?>">
+        <i class="fas fa-robot"></i> Bot de Ayuda
+      </a>
+
       <a href="../../controllers/AuthController.php?accion=logout">
-      <i class="fas fa-power-off"></i> Cerrar Sesión
-    </a>
+        <i class="fas fa-power-off"></i> Cerrar Sesión
+      </a>
 
     <?php endif; ?>
-  </nav>
 
-  
+  </nav>
 
 </aside>
 
