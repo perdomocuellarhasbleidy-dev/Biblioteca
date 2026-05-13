@@ -1,5 +1,6 @@
 <?php 
 session_start(); 
+
 $alert = $_SESSION['alert'] ?? null; 
 unset($_SESSION['alert']); 
 ?>
@@ -21,118 +22,135 @@ unset($_SESSION['alert']);
             font-family: 'Inter', sans-serif;
             background-color: #f3f4f6;
         }
+
         .title-font {
             font-family: 'Playfair Display', serif;
         }
+
         input:focus {
             outline: none;
             border-color: #6C4523;
-            box-shadow: 0 0 0 2px rgba(108,69,35,0.2);
+            box-shadow: 0 0 0 2px rgba(108, 69, 35, 0.2);
         }
     </style>
 </head>
 
 <body class="min-h-screen flex items-center justify-center p-4">
 
-<div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[480px]">
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[480px]">
 
-    
-    <div class="md:w-1/2 flex flex-col justify-between p-10" style="background-color: #6C4523;">
+        <!-- LADO IZQUIERDO -->
+        <div class="md:w-1/2 flex flex-col justify-between p-10" style="background-color: #6C4523;">
 
-        <div>
-            <h1 class="title-font text-white text-4xl font-extrabold leading-tight">
-                Biblioteca<br>Humberto<br>Montealegre<br>Sanchez
-            </h1>
+            <div>
+                <h1 class="title-font text-white text-4xl font-extrabold leading-tight">
+                    Biblioteca<br>
+                    Humberto<br>
+                    Montealegre<br>
+                    Sanchez
+                </h1>
 
-            <p class="text-white/80 text-sm mt-5 leading-relaxed max-w-xs">
-                En esta biblioteca, cada libro es una puerta y cada página un viaje sin límites
-            </p>
-        </div>
-
-        <div class="flex items-center gap-3 mt-10">
-            <div class="bg-white/20 p-3 rounded-lg">
-                <i class="fas fa-user-shield text-white text-xl"></i>
+                <p class="text-white/80 text-sm mt-5 leading-relaxed max-w-xs">
+                    En esta biblioteca, cada libro es una puerta y cada página un viaje sin límites.
+                </p>
             </div>
-            <p class="text-white/70 text-xs italic">
-                Acceso seguro con cifrado de datos institucionales.
-            </p>
+
+            <div class="flex items-center gap-3 mt-10">
+                <div class="bg-white/20 p-3 rounded-lg">
+                    <i class="fas fa-user-shield text-white text-xl"></i>
+                </div>
+
+                <p class="text-white/70 text-xs italic">
+                    Acceso seguro con cifrado de datos institucionales.
+                </p>
+            </div>
+
         </div>
+
+        <!-- LADO DERECHO -->
+        <div class="md:w-1/2 flex flex-col justify-center px-10 py-12 bg-white">
+
+            <h2 class="title-font text-3xl font-bold text-gray-900 mb-1">
+                Bienvenido
+            </h2>
+
+            <p class="text-gray-400 text-sm mb-8">
+                Ingresa tus credenciales para continuar.
+            </p>
+
+            <form action="../../controllers/AuthController.php" method="POST" class="space-y-5">
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-2">
+                        Documento
+                    </label>
+
+                    <input
+                        type="text"
+                        name="documento"
+                        required
+                        placeholder="1080182566"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 uppercase mb-2">
+                        Contraseña
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        required
+                        placeholder="••••••"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm"
+                    >
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="submit"
+                        class="w-full text-white font-bold py-3 rounded-lg text-sm transition-all"
+                        style="background-color:#3b2510;"
+                        onmouseover="this.style.backgroundColor='#2a1a0a'"
+                        onmouseout="this.style.backgroundColor='#3b2510'"
+                    >
+                        Iniciar Sesión
+                    </button>
+                </div>
+
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-500">
+                    ¿No tienes cuenta?
+
+                    <a href="registre.php" class="font-bold hover:underline ml-1" style="color:#6C4523;">
+                        Regístrate aquí
+                    </a>
+                </p>
+            </div>
+
+        </div>
+
     </div>
 
-    <div class="md:w-1/2 flex flex-col justify-center px-10 py-12 bg-white">
-
-        <h2 class="title-font text-3xl font-bold text-gray-900 mb-1">Bienvenido</h2>
-        <p class="text-gray-400 text-sm mb-8">Ingresa tus credenciales para continuar</p>
-
-        <form action="../../controllers/AuthController.php" method="POST" class="space-y-5">
-
-            
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 uppercase mb-2">Documento</label>
-                <input
-                    type="text"
-                    name="documento"
-                    required
-                    placeholder="1080182566"
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm"
-                >
-            </div>
-
-           
-            <div>
-                <label class="block text-xs font-semibold text-gray-600 uppercase mb-2">Contraseña</label>
-                <input
-                    type="password"
-                    name="password"
-                    required
-                    placeholder="••••••"
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm"
-                >
-            </div>
-
-            
-            <div class="pt-2">
-                <button
-                    type="submit"
-                    class="w-full text-white font-bold py-3 rounded-lg text-sm transition-all"
-                    style="background-color:#3b2510;"
-                    onmouseover="this.style.backgroundColor='#2a1a0a'"
-                    onmouseout="this.style.backgroundColor='#3b2510'"
-                >
-                    Iniciar Sesión
-                </button>
-            </div>
-
-        </form>
-
-        
-        <div class="mt-6 text-center">
-            <p class="text-sm text-gray-500">
-                ¿No tienes cuenta?
-                <a href="registre.php" class="font-bold hover:underline ml-1" style="color:#6C4523;">
-                    Regístrate aquí
-                </a>
-            </p>
-        </div>
-
-    </div>
-
-</div>
-
-<?php if ($alert): ?>
-<script>
-Swal.fire({
-    icon: '<?= htmlspecialchars($alert['icon']) ?>',
-    title: '<?= htmlspecialchars($alert['title']) ?>',
-    text: '<?= htmlspecialchars($alert['text']) ?>',
-    confirmButtonText: 'Aceptar'
-}).then(() => {
-    <?php if (!empty($alert['redirect'])): ?>
-        window.location.href = '<?= htmlspecialchars($alert['redirect']) ?>';
+    <?php if ($alert): ?>
+        <script>
+            Swal.fire({
+                icon: <?= json_encode($alert['icon'] ?? 'info') ?>,
+                title: <?= json_encode($alert['title'] ?? '') ?>,
+                text: <?= json_encode($alert['text'] ?? '') ?>,
+                confirmButtonText: 'Aceptar',
+                confirmButtonColor: '#6C4523'
+            }).then(() => {
+                <?php if (!empty($alert['redirect'])): ?>
+                    window.location.href = <?= json_encode($alert['redirect']) ?>;
+                <?php endif; ?>
+            });
+        </script>
     <?php endif; ?>
-});
-</script>
-<?php endif; ?>
 
 </body>
 </html>

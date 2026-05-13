@@ -1,37 +1,63 @@
-</div> 
+</main>
 
-  <footer style="background-color: #3b2412; font-family: Georgia, 'Times New Roman', serif;" class="text-amber-200 py-10 w-full">
-      <div class="px-8 grid grid-cols-3 gap-8">
-          <div>
-              <h4 class="text-white text-base font-bold mb-3 leading-snug">
-                  Biblioteca Humberto<br>Montealegre Sanchez
-              </h4>
-              <p class="text-xs text-amber-300 leading-relaxed">
-                  Tecnología, organización y conocimiento reunidos para una mejor gestión bibliotecaria.
-              </p>
-          </div>
-          <div>
-              <h4 class="text-white font-bold mb-3 text-sm">Enlaces Rapidos</h4>
-              <ul class="space-y-1 text-xs">
-                  <li><a href="#" class="hover:text-white transition">Inicio</a></li>
-                  <li><a href="#" class="hover:text-white transition">Nosotros</a></li>
-              </ul>
-          </div>
-          <div>
-              <h4 class="text-white font-bold mb-3 text-sm">Contacto</h4>
-              <p class="text-xs"><i class="fas fa-envelope mr-2"></i> bibliotecaHumbertoM@gmail.com</p>
-              <p class="text-xs mt-2"><i class="fas fa-phone mr-2"></i> +57 3124225678</p>
-              <div class="flex space-x-4 mt-3">
-                  <a href="#" class="text-lg hover:text-white transition"><i class="fab fa-instagram"></i></a>
-              </div>
-          </div>
-      </div>
-      <div class="border-t border-amber-900 mt-8 pt-4 text-center text-xs text-amber-400">
-          &copy; 2026 Sistema de Biblioteca. Todos los derechos reservados.
-      </div>
-  </footer>
+<footer style="background-color: #3b2412; color: #f5d8b5; padding: 30px 40px; font-family: Arial, sans-serif;">
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px;">
+        
+        <div>
+            <h3 style="color: white; margin-bottom: 10px; font-family: Georgia, serif;">
+                Biblioteca Humberto<br>
+                Montealegre Sanchez
+            </h3>
 
-</div> 
+            <p style="font-size: 14px; line-height: 1.5;">
+                Tecnología, organización y conocimiento reunidos para una mejor gestión bibliotecaria.
+            </p>
+        </div>
+
+        <div>
+            <h4 style="color: white; margin-bottom: 10px;">
+                Enlaces Rápidos
+            </h4>
+
+            <p style="margin: 5px 0;">
+                <a href="../dashboard/inicio.php" style="color: #f5d8b5; text-decoration: none;">
+                    Inicio
+                </a>
+            </p>
+
+            <p style="margin: 5px 0;">
+                <a href="../dashboard/libros.php" style="color: #f5d8b5; text-decoration: none;">
+                    Libros
+                </a>
+            </p>
+
+            <p style="margin: 5px 0;">
+                <a href="../dashboard/prestamos.php" style="color: #f5d8b5; text-decoration: none;">
+                    Préstamos
+                </a>
+            </p>
+        </div>
+
+        <div>
+            <h4 style="color: white; margin-bottom: 10px;">
+                Contacto
+            </h4>
+
+            <p style="font-size: 14px; margin: 5px 0;">
+                Correo: bibliotecaHumbertoM@gmail.com
+            </p>
+
+            <p style="font-size: 14px; margin: 5px 0;">
+                Teléfono: +57 3124225678
+            </p>
+        </div>
+
+    </div>
+
+    <div style="border-top: 1px solid #6c4523; margin-top: 25px; padding-top: 15px; text-align: center; font-size: 13px;">
+        &copy; 2026 Sistema de Biblioteca. Todos los derechos reservados.
+    </div>
+</footer>
 
 </body>
 </html>

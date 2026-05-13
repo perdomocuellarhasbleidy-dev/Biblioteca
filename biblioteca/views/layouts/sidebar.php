@@ -211,7 +211,7 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
         <i class="fas fa-users"></i> Beneficiarios
       </a>
 
-      <a href="libros.php" class="<?= $current_page == 'libros.php' ? 'active' : '' ?>">
+      <a href="libro.php" class="<?= $current_page == 'libros.php' ? 'active' : '' ?>">
         <i class="fas fa-book"></i> Libros
       </a>
 
@@ -258,10 +258,6 @@ $esUsuario = ($rol === 'usuario' || $rol === 'beneficiario' || $id_rol == 2);
 
       <a href="mis_reportes.php" class="<?= $current_page == 'mis_reportes.php' ? 'active' : '' ?>">
         <i class="fas fa-chart-line"></i> Mis Reportes
-      </a>
-
-      <a href="chatbot.php" class="<?= $current_page == 'chatbot.php' ? 'active' : '' ?>">
-        <i class="fas fa-robot"></i> Bot de Ayuda
       </a>
 
       <a href="../../controllers/AuthController.php?accion=logout">

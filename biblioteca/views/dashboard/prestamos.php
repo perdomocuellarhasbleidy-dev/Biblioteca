@@ -1,282 +1,34 @@
 <?php
-session_start();
+require_once "../../controllers/PrestamoController.php";
 
+$controller = new PrestamoController();
+
+// Validar acceso (si no se hace en el controlador)
 if (!isset($_SESSION['usuario']) || strtolower($_SESSION['usuario']['rol']) !== 'bibliotecario') {
     header("Location: ../usuarios/login.php");
     exit;
 }
 
-require_once __DIR__ . '/../../config/database.php';
-
-$database = new Database();
-$db = $database->conectar();
-
-$error = "";
 $busqueda = trim($_GET['buscar'] ?? '');
+$error = $controller->manejarAccion($_POST, $_GET);
+
+$prestamos = $controller->index($busqueda);
+$libros = $controller->getLibrosDisponibles();
+$beneficiarios = $controller->getBeneficiarios();
 
 $registro_exitoso = isset($_GET['registrado']);
 $confirmado_exitoso = isset($_GET['confirmado']);
 $rechazado_exitoso = isset($_GET['rechazado']);
 $eliminado_exitoso = isset($_GET['eliminado']);
 
-$prestamos = [];
-$libros = [];
-$beneficiarios = [];
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'confirmar') {
-    $idprestamo = $_POST['idprestamo'] ?? '';
-
-    if (!empty($idprestamo)) {
-        try {
-            $sql = "UPDATE prestamo 
-                    SET estado = 'Activo' 
-                    WHERE idprestamo = ?";
-
-            $stmt = $db->prepare($sql);
-            $stmt->execute([$idprestamo]);
-
-            header("Location: prestamos.php?confirmado=1");
-            exit;
-
-        } catch (PDOException $e) {
-            $error = "Error al confirmar el préstamo: " . $e->getMessage();
-        }
-    }
-}
-
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'rechazar') {
-    $idprestamo = $_POST['idprestamo'] ?? '';
-
-    if (!empty($idprestamo)) {
-        try {
-            $sql = "UPDATE prestamo 
-                    SET estado = 'Rechazado' 
-                    WHERE idprestamo = ?";
-
-            $stmt = $db->prepare($sql);
-            $stmt->execute([$idprestamo]);
-
-            header("Location: prestamos.php?rechazado=1");
-            exit;
-
-        } catch (PDOException $e) {
-            $error = "Error al rechazar el préstamo: " . $e->getMessage();
-        }
-    }
-}
-
-
-if (isset($_GET['eliminar'])) {
-    $idprestamo = $_GET['eliminar'];
-
-    try {
-        $sql = "DELETE FROM prestamo WHERE idprestamo = ?";
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idprestamo]);
-
-        header("Location: prestamos.php?eliminado=1");
-        exit;
-
-    } catch (PDOException $e) {
-        $error = "No se pudo eliminar el préstamo. Puede estar relacionado con devoluciones o multas.";
-    }
-}
-
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'agregar') {
-
-    $idlibro = trim($_POST['idlibro'] ?? '');
-    $id_usuario = trim($_POST['id_usuario'] ?? '');
-    $fecha_prestamo = trim($_POST['fecha_prestamo'] ?? '');
-    $estado = trim($_POST['estado'] ?? 'Activo');
-
-    if (empty($idlibro) || empty($id_usuario) || empty($fecha_prestamo)) {
-        $error = "Por favor complete todos los campos.";
-    } else {
-        try {
-            $sqlVerificar = "SELECT COUNT(*) 
-                             FROM prestamo 
-                             WHERE idlibro = ? 
-                             AND estado IN ('Activo', 'Vencido', 'Pendiente')";
-
-            $stmtVerificar = $db->prepare($sqlVerificar);
-            $stmtVerificar->execute([$idlibro]);
-            $libroOcupado = $stmtVerificar->fetchColumn();
-
-            if ($libroOcupado > 0) {
-                $error = "Este libro ya se encuentra prestado o tiene una solicitud pendiente.";
-            } else {
-                $sql = "INSERT INTO prestamo 
-                        (idlibro, id_usuario, fecha_prestamo, estado) 
-                        VALUES (?, ?, ?, ?)";
-
-                $stmt = $db->prepare($sql);
-                $stmt->execute([
-                    $idlibro,
-                    $id_usuario,
-                    $fecha_prestamo,
-                    $estado
-                ]);
-
-                header("Location: prestamos.php?registrado=1");
-                exit;
-            }
-
-        } catch (PDOException $e) {
-            $error = "Error al registrar el préstamo: " . $e->getMessage();
-        }
-    }
-}
-
-
-try {
-    $sqlLibros = "SELECT 
-                    l.idlibro,
-                    l.titulo,
-                    a.nombre AS autor
-                  FROM libro l
-                  LEFT JOIN autor a ON l.idautor = a.idautor
-                  WHERE NOT EXISTS (
-                      SELECT 1 
-                      FROM prestamo p 
-                      WHERE p.idlibro = l.idlibro 
-                      AND p.estado IN ('Activo', 'Vencido', 'Pendiente')
-                  )
-                  ORDER BY l.titulo ASC";
-
-    $stmtLibros = $db->query($sqlLibros);
-    $libros = $stmtLibros->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $libros = [];
-}
-
-
-try {
-    $sqlBeneficiarios = "SELECT 
-                            id_usuario,
-                            nombre,
-                            documento
-                         FROM usuario
-                         WHERE id_rol = 2
-                         ORDER BY nombre ASC";
-
-    $stmtBeneficiarios = $db->query($sqlBeneficiarios);
-    $beneficiarios = $stmtBeneficiarios->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $beneficiarios = [];
-}
-
-try {
-    if (!empty($busqueda)) {
-        $sql = "SELECT 
-                    p.idprestamo,
-                    p.idlibro,
-                    p.id_usuario,
-                    p.fecha_prestamo,
-                    p.estado,
-                    l.titulo AS libro,
-                    l.categoria,
-                    a.nombre AS autor,
-                    u.nombre AS beneficiario,
-                    u.documento,
-                    u.email
-                FROM prestamo p
-                LEFT JOIN libro l ON p.idlibro = l.idlibro
-                LEFT JOIN autor a ON l.idautor = a.idautor
-                LEFT JOIN usuario u ON p.id_usuario = u.id_usuario
-                WHERE l.titulo LIKE ?
-                   OR a.nombre LIKE ?
-                   OR u.nombre LIKE ?
-                   OR u.documento LIKE ?
-                   OR p.estado LIKE ?
-                   OR p.fecha_prestamo LIKE ?
-                   OR p.idprestamo LIKE ?
-                ORDER BY 
-                    CASE 
-                        WHEN p.estado = 'Pendiente' THEN 1
-                        WHEN p.estado = 'Activo' THEN 2
-                        WHEN p.estado = 'Vencido' THEN 3
-                        WHEN p.estado = 'Devuelto' THEN 4
-                        WHEN p.estado = 'Rechazado' THEN 5
-                        ELSE 6
-                    END,
-                    p.idprestamo DESC";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute([
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%"
-        ]);
-
-    } else {
-        $sql = "SELECT 
-                    p.idprestamo,
-                    p.idlibro,
-                    p.id_usuario,
-                    p.fecha_prestamo,
-                    p.estado,
-                    l.titulo AS libro,
-                    l.categoria,
-                    a.nombre AS autor,
-                    u.nombre AS beneficiario,
-                    u.documento,
-                    u.email
-                FROM prestamo p
-                LEFT JOIN libro l ON p.idlibro = l.idlibro
-                LEFT JOIN autor a ON l.idautor = a.idautor
-                LEFT JOIN usuario u ON p.id_usuario = u.id_usuario
-                ORDER BY 
-                    CASE 
-                        WHEN p.estado = 'Pendiente' THEN 1
-                        WHEN p.estado = 'Activo' THEN 2
-                        WHEN p.estado = 'Vencido' THEN 3
-                        WHEN p.estado = 'Devuelto' THEN 4
-                        WHEN p.estado = 'Rechazado' THEN 5
-                        ELSE 6
-                    END,
-                    p.idprestamo DESC";
-
-        $stmt = $db->query($sql);
-    }
-
-    $prestamos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $prestamos = [];
-    $error = "Error al cargar los préstamos: " . $e->getMessage();
-}
-
-
 $total_prestamos = count($prestamos);
-$total_pendientes = 0;
-$total_activos = 0;
-$total_devueltos = 0;
-$total_rechazados = 0;
+$total_pendientes = 0; $total_activos = 0; $total_devueltos = 0; $total_rechazados = 0;
 
 foreach ($prestamos as $prestamo) {
-    if ($prestamo['estado'] === 'Pendiente') {
-        $total_pendientes++;
-    }
-
-    if ($prestamo['estado'] === 'Activo') {
-        $total_activos++;
-    }
-
-    if ($prestamo['estado'] === 'Devuelto') {
-        $total_devueltos++;
-    }
-
-    if ($prestamo['estado'] === 'Rechazado') {
-        $total_rechazados++;
-    }
+    if ($prestamo['estado'] === 'Pendiente') $total_pendientes++;
+    if ($prestamo['estado'] === 'Activo') $total_activos++;
+    if ($prestamo['estado'] === 'Devuelto') $total_devueltos++;
+    if ($prestamo['estado'] === 'Rechazado') $total_rechazados++;
 }
 
 $titulo = "Gestión de Préstamos";

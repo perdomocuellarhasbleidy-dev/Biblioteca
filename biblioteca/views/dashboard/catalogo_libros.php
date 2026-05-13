@@ -612,4 +612,5 @@ if (fechaPrestamoInput) {
 }
 
 calcularFechaDevolucion();
+
 </script>

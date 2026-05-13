@@ -64,5 +64,12 @@ class Usuario {
 
         return $stmt->execute();
     }
+
+    public function listarBeneficiarios() {
+        $query = "SELECT * FROM {$this->tabla} WHERE id_rol = 2 ORDER BY id_usuario DESC";
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
 ?>

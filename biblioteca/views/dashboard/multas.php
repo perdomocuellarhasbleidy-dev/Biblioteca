@@ -1,225 +1,33 @@
 <?php
-session_start();
+require_once "../../controllers/MultaController.php";
+
+$controller = new MultaController();
+
 
 if (!isset($_SESSION['usuario']) || $_SESSION['usuario']['rol'] !== 'bibliotecario') {
     header("Location: ../usuarios/login.php");
     exit;
 }
 
-require_once __DIR__ . '/../../config/database.php';
+$busqueda = trim($_GET['buscar'] ?? '');
+$error = $controller->manejarAccion($_POST, $_GET);
 
-$database = new Database();
-$db = $database->conectar();
+$multas = $controller->index($busqueda);
+$prestamos_select = $controller->getPrestamosSelect();
+$total_multas = count($multas);
+
+$multa_editar = null;
+if (isset($_GET['editar'])) {
+    $multa_editar = $controller->obtenerMulta($_GET['editar']);
+    if (!$multa_editar) {
+        header("Location: multas.php");
+        exit;
+    }
+}
 
 $registro_exitoso = isset($_GET['registrado']);
 $actualizado_exitoso = isset($_GET['actualizado']);
 $eliminado_exitoso = isset($_GET['eliminado']);
-$error = "";
-
-if (isset($_GET['eliminar'])) {
-    $idmulta = $_GET['eliminar'];
-
-    try {
-        $sql = "DELETE FROM multa WHERE idmulta = ?";
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idmulta]);
-
-        header("Location: multas.php?eliminado=1");
-        exit;
-
-    } catch (PDOException $e) {
-        $error = "No se pudo eliminar la multa. Puede estar relacionada con otros registros.";
-    }
-}
-
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-
-    $accion = $_POST['accion'] ?? '';
-    $idmulta = $_POST['idmulta'] ?? '';
-    $idprestamo = trim($_POST['idprestamo'] ?? '');
-    $motivo = trim($_POST['motivo'] ?? '');
-    $fecha = trim($_POST['fecha'] ?? '');
-    $valor = trim($_POST['valor'] ?? '');
-
-    if (empty($idprestamo) || empty($motivo) || empty($fecha) || empty($valor)) {
-        $error = "Por favor, complete todos los campos.";
-    } else {
-        try {
-            if ($accion == 'editar') {
-
-                $sql = "UPDATE multa 
-                        SET idprestamo = ?, 
-                            motivo = ?, 
-                            fecha = ?, 
-                            valor = ?
-                        WHERE idmulta = ?";
-
-                $stmt = $db->prepare($sql);
-
-                $stmt->execute([
-                    $idprestamo,
-                    $motivo,
-                    $fecha,
-                    $valor,
-                    $idmulta
-                ]);
-
-                header("Location: multas.php?actualizado=1");
-                exit;
-
-            } else {
-
-                $sql = "INSERT INTO multa 
-                        (idprestamo, motivo, fecha, valor) 
-                        VALUES (?, ?, ?, ?)";
-
-                $stmt = $db->prepare($sql);
-
-                $stmt->execute([
-                    $idprestamo,
-                    $motivo,
-                    $fecha,
-                    $valor
-                ]);
-
-                header("Location: multas.php?registrado=1");
-                exit;
-            }
-
-        } catch (PDOException $e) {
-            if ($e->getCode() == 23000) {
-                $error = "No se pudo guardar la multa. Verifique que el préstamo seleccionado exista.";
-            } else {
-                $error = "Error al guardar la multa: " . $e->getMessage();
-            }
-        }
-    }
-}
-
-try {
-    $sqlPrestamos = "SELECT 
-                        p.idprestamo,
-                        p.idlibro,
-                        p.id_usuario,
-                        p.fecha_prestamo,
-                        p.estado,
-                        l.titulo AS libro,
-                        u.nombre AS beneficiario,
-                        u.documento
-                    FROM prestamo p
-                    LEFT JOIN libro l ON p.idlibro = l.idlibro
-                    LEFT JOIN usuario u ON p.id_usuario = u.id_usuario
-                    ORDER BY p.idprestamo DESC";
-
-    $stmtPrestamos = $db->query($sqlPrestamos);
-    $prestamos_select = $stmtPrestamos->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $prestamos_select = [];
-    $error = "Error al cargar los préstamos: " . $e->getMessage();
-}
-
-
-$multa_editar = null;
-
-if (isset($_GET['editar'])) {
-    try {
-        $sql = "SELECT 
-                    idmulta,
-                    idprestamo,
-                    motivo,
-                    fecha,
-                    valor
-                FROM multa
-                WHERE idmulta = ?";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$_GET['editar']]);
-
-        $multa_editar = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$multa_editar) {
-            header("Location: multas.php");
-            exit;
-        }
-
-    } catch (Exception $e) {
-        $error = "Error al cargar la multa para editar: " . $e->getMessage();
-    }
-}
-
-
-$busqueda = trim($_GET['buscar'] ?? '');
-
-try {
-    if (!empty($busqueda)) {
-        $sql = "SELECT 
-                    m.idmulta,
-                    m.idprestamo,
-                    m.motivo,
-                    m.fecha,
-                    m.valor,
-                    p.fecha_prestamo,
-                    p.estado AS estado_prestamo,
-                    l.titulo AS libro,
-                    u.nombre AS beneficiario,
-                    u.documento
-                FROM multa m
-                LEFT JOIN prestamo p ON m.idprestamo = p.idprestamo
-                LEFT JOIN libro l ON p.idlibro = l.idlibro
-                LEFT JOIN usuario u ON p.id_usuario = u.id_usuario
-                WHERE m.motivo LIKE ?
-                   OR m.fecha LIKE ?
-                   OR m.valor LIKE ?
-                   OR m.idmulta LIKE ?
-                   OR m.idprestamo LIKE ?
-                   OR l.titulo LIKE ?
-                   OR u.nombre LIKE ?
-                   OR u.documento LIKE ?
-                ORDER BY m.idmulta DESC";
-
-        $stmt = $db->prepare($sql);
-
-        $stmt->execute([
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%",
-            "%$busqueda%"
-        ]);
-
-    } else {
-        $sql = "SELECT 
-                    m.idmulta,
-                    m.idprestamo,
-                    m.motivo,
-                    m.fecha,
-                    m.valor,
-                    p.fecha_prestamo,
-                    p.estado AS estado_prestamo,
-                    l.titulo AS libro,
-                    u.nombre AS beneficiario,
-                    u.documento
-                FROM multa m
-                LEFT JOIN prestamo p ON m.idprestamo = p.idprestamo
-                LEFT JOIN libro l ON p.idlibro = l.idlibro
-                LEFT JOIN usuario u ON p.id_usuario = u.id_usuario
-                ORDER BY m.idmulta DESC";
-
-        $stmt = $db->query($sql);
-    }
-
-    $multas = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $multas = [];
-    $error = "Error al recuperar las multas: " . $e->getMessage();
-}
-
-$total_multas = count($multas);
 
 $titulo = "Gestión de Multas";
 
@@ -248,17 +56,20 @@ require_once __DIR__ . '/../layouts/sidebar.php';
         </div>
     <?php endif; ?>
 
+
     <?php if ($actualizado_exitoso): ?>
         <div class="bg-green-500 text-white p-4 rounded-lg">
             ¡Multa actualizada con éxito!
         </div>
     <?php endif; ?>
 
+
     <?php if ($eliminado_exitoso): ?>
         <div class="bg-green-500 text-white p-4 rounded-lg">
             ¡Multa eliminada con éxito!
         </div>
     <?php endif; ?>
+
 
    
     <div class="bg-white p-5 rounded-2xl shadow border border-gray-200">

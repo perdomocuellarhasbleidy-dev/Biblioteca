@@ -1,57 +1,58 @@
 <?php
-session_start();
-require_once "../config/database.php";
+require_once "../../controllers/BeneficiarioController.php";
+
+$controller = new BeneficiarioController();
+$beneficiarios = $controller->index();
+$total = count($beneficiarios);
 
 $titulo = "Panel de Beneficiarios";
-
-
-$stmt = $pdo->query("SELECT * FROM usuario WHERE id_rol = 2 ORDER BY id_usuario DESC");
-$beneficiarios = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-$total = count($beneficiarios);
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<title>Beneficiarios</title>
-<link rel="stylesheet" href="../assets/style.css">
+    <meta charset="UTF-8">
+    <title><?= $titulo ?></title>
+    <link rel="stylesheet" href="../../assets/style.css">
 </head>
 
 <body style="display:flex;">
 
 <!-- SIDEBAR -->
-<?php include "../includes/sidebar.php"; ?>
+<?php include "../../includes/sidebar.php"; ?>
 
 <!-- CONTENIDO -->
 <main style="flex:1; padding:20px;">
 
-<h1>📋 Beneficiarios registrados</h1>
+    <h1>📋 Beneficiarios registrados</h1>
 
-<p>Total: <?= $total ?></p>
+    <p>Total: <?= $total ?></p>
 
-<table border="1" width="100%" cellpadding="8">
+    <table border="1" width="100%" cellpadding="8">
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Documento</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+        </tr>
 
-<tr>
-  <th>ID</th>
-  <th>Nombre</th>
-  <th>Documento</th>
-  <th>Teléfono</th>
-  <th>Email</th>
-</tr>
+        <?php foreach ($beneficiarios as $b): ?>
+        <tr>
+            <td><?= htmlspecialchars($b['id_usuario']) ?></td>
+            <td><?= htmlspecialchars($b['nombre']) ?></td>
+            <td><?= htmlspecialchars($b['documento']) ?></td>
+            <td><?= htmlspecialchars($b['telefono']) ?></td>
+            <td><?= htmlspecialchars($b['email']) ?></td>
+        </tr>
+        <?php endforeach; ?>
 
-<?php foreach ($beneficiarios as $b): ?>
-<tr>
-  <td><?= $b['id_usuario'] ?></td>
-  <td><?= $b['nombre'] ?></td>
-  <td><?= $b['documento'] ?></td>
-  <td><?= $b['telefono'] ?></td>
-  <td><?= $b['email'] ?></td>
-</tr>
-<?php endforeach; ?>
-
-</table>
+        <?php if (empty($beneficiarios)): ?>
+        <tr>
+            <td colspan="5" style="text-align:center;">No hay beneficiarios registrados.</td>
+        </tr>
+        <?php endif; ?>
+    </table>
 
 </main>
 
